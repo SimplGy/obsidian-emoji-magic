@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-import { Modal, Plugin } from 'obsidian';
+import { Modal, sanitizeHTMLToDom } from 'obsidian';
 
 import { Emoji, EmojiMagicPluginType } from './interfaces';
 import {CHROME_EXTENSION_URL, STATIC_WEB_APP_URL} from './cfg';
@@ -49,12 +49,12 @@ const EXAMPLE_SEARCHES = [ 'party', 'thank', 'happy', 'new', 'food', 'drink', 'w
 
 const DEFAULT_PLACEHOLDER = 'Search for emoji';
 
-// keycodes
-const LEFT = 37;
-const UP = 38;
-const RIGHT = 39;
-const DOWN = 40;
-const ENTER = 13;
+// key names
+const LEFT = 'ArrowLeft';
+const UP = 'ArrowUp';
+const RIGHT = 'ArrowRight';
+const DOWN = 'ArrowDown';
+const ENTER = 'Enter';
 
 
 
@@ -87,26 +87,19 @@ export class SearchModal extends Modal {
         const { contentEl } = this;
 
         // ------------------------ Search Box
-        const searchEl = document.createElement('input');
+        const searchEl = contentEl.createEl('input');
         searchEl.setAttribute('type', 'search');
         searchEl.setAttribute('autofocus', 'true');
         const eg = randomPick(EXAMPLE_SEARCHES);
         searchEl.setAttribute('placeholder', `${this.placeholderMsg} (eg: "${eg}")`);
 
         // ------------------------ Grid of Emoji results
-        const resultsEl = document.createElement('ol');
+        const resultsEl = contentEl.createEl('ol');
         resultsEl.addClass('results');
         
-        // ------------------------ Grid of Emoji results
-        const footerEl = document.createElement('footer');
-        
         // ------------------------ Footer with a rotating message
-        footerEl.innerHTML = randomPick(MESSAGES);
-
-        // ------------------------ DOM mutation
-        contentEl.appendChild(searchEl);
-        contentEl.appendChild(resultsEl);
-        contentEl.appendChild(footerEl);
+        const footerEl = contentEl.createEl('footer');
+        footerEl.appendChild(sanitizeHTMLToDom(randomPick(MESSAGES)));
         this.dom = {
           searchEl,
           resultsEl,
@@ -116,7 +109,7 @@ export class SearchModal extends Modal {
         // WARNING: Obsidian closes the command palette (and launches your plugin) on `keydown`.
         // This means you can sometimes get one extra `keyup` event inside your plugin. Use `keypress` instead of `keyup` for this reason
         searchEl.addEventListener('keypress', evt => {
-          this.onKeySearchArea(evt, this.dom!);
+          this.onKeySearchArea(evt, this.dom);
         });
         // delegated button click handler. Is also fired for keyboard enter on button elements.
         contentEl.addEventListener('click', this.onAnyClick);
@@ -126,11 +119,11 @@ export class SearchModal extends Modal {
         this.filterAndRender(searchEl.value);
     }
 
-    private onKeySearchArea = (evt, dom: EmojiPickerDom) => {
+    private onKeySearchArea = (evt: KeyboardEvent, dom: EmojiPickerDom) => {
       const el = evt.target as HTMLInputElement|undefined;
       const str = el?.value ?? '';
 
-      if (evt.keyCode === ENTER) {
+      if (evt.key === ENTER) {
         const emoji = getFirstEmoji(dom);
         this.chooseEmoji(emoji);
       } else {
@@ -162,22 +155,22 @@ export class SearchModal extends Modal {
     }
 
     // Get recently used emoji chars, falling back to defaults as necessary.
-    getRecentEmoji() {
+    getRecentEmoji(): string[] {
       const recent = this.plugin.settings.recentEmoji;
       return recent.length === 0 ? DEFAULT_RESULTS : recent;
     }
 
-    private onAnyClick = (evt) => {
+    private onAnyClick = (evt: MouseEvent) => {
       if (isButton(evt.target)) {
         this.onEmojiButtonPress(evt.target);
       }
     };
 
-    private onAnyKey = (evt) => {
+    private onAnyKey = (evt: KeyboardEvent) => {
       if (this.dom == null) return console.warn("keypress, but dom not cached");
       
       // Handle the arrow keys with nice 2d grid support
-      switch (evt.keyCode) {
+      switch (evt.key) {
         case LEFT:
           moveFocusX(-1, this.dom);
           break;
@@ -244,10 +237,10 @@ function getFirstEmoji(dom: EmojiPickerDom) {
 // boundary protection works because focusOn just exits if it doesn't find an el to focus
 // really really dom coupled
 function moveFocusX(direction = 0, dom: EmojiPickerDom) {
-  const wasFromSearch = document.activeElement === dom.searchEl;
+  const wasFromSearch = activeDocument.activeElement === dom.searchEl;
   if (wasFromSearch) return; // don't do custom arrow behavior if we're in the search box already
 
-  const curLi = document.activeElement?.parentElement;
+  const curLi = activeDocument.activeElement?.parentElement;
   if (!curLi) return;
   const idx = Array.from(dom.resultsEl.children).indexOf(curLi);
   focusOn(idx + direction, dom);
@@ -257,7 +250,7 @@ function moveFocusX(direction = 0, dom: EmojiPickerDom) {
 function moveFocusY(direction = 0, dom: EmojiPickerDom) {
 
   // special case: moving down from search
-  const wasFromSearch = document.activeElement === dom.searchEl;
+  const wasFromSearch = activeDocument.activeElement === dom.searchEl;
   if(wasFromSearch) {
     if (direction > 0) {
       focusOn(0, dom);
@@ -265,12 +258,12 @@ function moveFocusY(direction = 0, dom: EmojiPickerDom) {
     return; // don't do more custom arrow behavior if we're just now exiting the search box
   }
 
-  let el = document.activeElement?.parentElement;
+  let el = activeDocument.activeElement?.parentElement;
   if (el == null) return;
   
   const left = el.offsetLeft;
   const top = el.offsetTop;
-  let prevEl;
+  let prevEl: HTMLElement | undefined;
 
   // if we're going down a row...
   if (direction > 0) {
@@ -317,7 +310,7 @@ function moveFocusY(direction = 0, dom: EmojiPickerDom) {
 
 }
 
-function focusOn(idx, dom: EmojiPickerDom) {
+function focusOn(idx: number, dom: EmojiPickerDom) {
   const li = dom.resultsEl.children[idx];
   if (!li) return;
   li.querySelector('button')?.focus();
@@ -332,13 +325,14 @@ function randomPick<T>(arr: Array<T>): T {
   return arr[idx];
 }
 
-function isButton(o: any): o is HTMLButtonElement {
+function isButton(o: unknown): o is HTMLButtonElement {
   if ((o as HTMLButtonElement)?.tagName === 'BUTTON') return true;
   return false;
 }
 
-function renderEmoji(emojiObjects, targetEl) {
-  emojiObjects = emojiObjects.slice(0, RESULT_LIMIT);
-  const html = htmlForTheseEmoji(emojiObjects);
-  targetEl.innerHTML = html;
+function renderEmoji(emojiObjects: Emoji[], targetEl: HTMLElement | undefined) {
+  if (!targetEl) return;
+  const html = htmlForTheseEmoji(emojiObjects.slice(0, RESULT_LIMIT));
+  targetEl.empty();
+  targetEl.appendChild(sanitizeHTMLToDom(html));
 }
