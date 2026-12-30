@@ -84,13 +84,27 @@ git clone https://github.com/SimplGy/emoji-magic.git lib/emoji-magic
 
 ### Releasing
 
+Have a clean working tree first: `npm run version` runs `git add .`, so anything
+unstaged gets swept into the "bump" commit.
+
 1. Update the version in `package.json` (only)
-2. `npm run version`
+2. `npm run version` -- copies the version into `manifest.json`, commits that as
+   "bump", creates the tag, and pushes the tag
+3. `git push` -- pushes the "bump" commit
 
 > This will trigger `.github/workflows/release.yml`.
 > 
 > Verify the workflow is running [here](https://github.com/SimplGy/obsidian-emoji-magic/actions).
 > Verify [releases here](https://github.com/SimplGy/obsidian-emoji-magic/releases)
+
+If the version is already in both `package.json` and `manifest.json` (for example
+it was bumped in the PR that made the change), skip `npm run version`: it has
+nothing to commit, so it stops before tagging. Tag and push instead:
+
+```
+git tag -a 0.2.3 -m "0.2.3"
+git push origin 0.2.3
+```
 
 (you're done) simply doing a github release and running release.yml will make the new version of the plugin available on the Obsidian marketplace. Nice!
 
