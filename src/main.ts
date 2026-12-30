@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-import { App, Plugin, PluginSettingTab } from 'obsidian';
+import { App, Plugin, PluginSettingTab, Setting } from 'obsidian';
 
 import { SearchModal } from './search_modal';
 import { EmojiMagicSettings, EmojiMagicPluginType } from './interfaces';
@@ -22,9 +22,6 @@ import {CHROME_EXTENSION_URL, GITHUB_BUG_REPORT_PATH} from './cfg';
 
 // The compiled "database" from Emoji Magic upstream
 // import {array as emojilibThesaurus} from '../lib/emoji-magic/src/app_data/emoji_data.js';
-
-const emojiCount = 1_812; // emojilibThesaurus.length;
-const words = 119_658; // emojilibThesaurus.reduce((sum, obj) => sum + obj.keywords.length + obj.thesaurus.flat().length, 0);
 
 const DEFAULT_SETTINGS: EmojiMagicSettings = {
 	recentEmoji: [],
@@ -38,9 +35,6 @@ export default class EmojiMagicPlugin extends Plugin implements EmojiMagicPlugin
 	async onload() {
 		await this.loadSettings();
 
-		// For fun, print how many keywords this plugin  (except don't live-calculate, because it's slow to calculate)
-		console.log(`${this.manifest.name}: Loading ${prettyNum(emojiCount)} emoji with ${prettyNum(words)} searchable keywords and thesaurus entries`);
-
 		this.addSettingTab(new SettingsTab(this.app, this));
 		this.resetCommands();
 	}
@@ -50,7 +44,8 @@ export default class EmojiMagicPlugin extends Plugin implements EmojiMagicPlugin
 	}
 
 	async loadSettings() {
-		this.settings = {...DEFAULT_SETTINGS, ...await this.loadData()};
+		const stored = await this.loadData() as Partial<EmojiMagicSettings> | null;
+		this.settings = {...DEFAULT_SETTINGS, ...stored};
 	}
 
 	// note: this is called ~every keystroke, so be aware
@@ -107,7 +102,7 @@ export default class EmojiMagicPlugin extends Plugin implements EmojiMagicPlugin
 
 	copyToClipboard = (text?: string) => {
 		if (!text) return;
-		navigator.clipboard.writeText(text)
+		void navigator.clipboard.writeText(text);
 	};
 	
 	updateFilenameStart = (text?: string) => {
@@ -123,7 +118,7 @@ export default class EmojiMagicPlugin extends Plugin implements EmojiMagicPlugin
 		const newPath = `${start}${text} ${end}`;
 
 		// Set the value
-		this.app.fileManager.renameFile(view.file, newPath);
+		void this.app.fileManager.renameFile(view.file, newPath);
 	};
 	
 }
@@ -143,8 +138,8 @@ class SettingsTab extends PluginSettingTab {
 	display() {
 		const { containerEl } = this;
 		containerEl.empty();
-		containerEl.createEl("h1", { text: this.plugin.manifest.name });
-		containerEl.createEl("h3", { text: 'How to use' });
+		new Setting(containerEl).setName(this.plugin.manifest.name).setHeading();
+		new Setting(containerEl).setName('How to use').setHeading();
 		containerEl.addClass('emoji-magic-settings');
 
 		const aside = containerEl.createEl('aside');
@@ -156,11 +151,4 @@ class SettingsTab extends PluginSettingTab {
 		aside.createEl('p', { text: 'Emoji Magic is also available as a ', cls: 'muted' }).createEl('a', {text: 'Chrome Extension', href: CHROME_EXTENSION_URL});
 		aside.createEl('p', { text: 'Please report problems with specific search phrases on ', cls: 'muted' }).createEl('a', {text: 'GitHub', href: GITHUB_BUG_REPORT_PATH});
 	}
-}
-
-
-
-// ---------------------------------------------------- dep-free Util Function Lib
-function prettyNum(n: number) {
-	return new Intl.NumberFormat().format(n);
 }

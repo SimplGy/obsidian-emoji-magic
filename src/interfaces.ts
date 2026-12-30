@@ -24,4 +24,12 @@ export interface EmojiMagicPluginType extends Plugin {
     settings: EmojiMagicSettings;
 }
 
-export interface Emoji {}
+// Shape of an emoji object from the upstream emoji-magic dictionary
+export interface Emoji {
+    char: string;
+    name: string;
+    keywords: string[];
+    thesaurus: string[][];
+    emoji_version: string;
+    unicode_version: string;
+}
