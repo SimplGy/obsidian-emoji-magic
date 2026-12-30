@@ -16,5 +16,10 @@ export default defineConfig([
         },
       },
     },
+    rules: {
+      // Fire-and-forget is deliberate here (clipboard write, file rename,
+      // saveData); `void` prefixes are not wanted, so this rule is off.
+      "@typescript-eslint/no-floating-promises": "off",
+    },
   },
 ]);

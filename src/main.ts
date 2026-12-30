@@ -102,7 +102,7 @@ export default class EmojiMagicPlugin extends Plugin implements EmojiMagicPlugin
 
 	copyToClipboard = (text?: string) => {
 		if (!text) return;
-		void navigator.clipboard.writeText(text);
+		navigator.clipboard.writeText(text)
 	};
 	
 	updateFilenameStart = (text?: string) => {
@@ -118,7 +118,7 @@ export default class EmojiMagicPlugin extends Plugin implements EmojiMagicPlugin
 		const newPath = `${start}${text} ${end}`;
 
 		// Set the value
-		void this.app.fileManager.renameFile(view.file, newPath);
+		this.app.fileManager.renameFile(view.file, newPath);
 	};
 	
 }

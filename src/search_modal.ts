@@ -225,7 +225,7 @@ export class SearchModal extends Modal {
     }
 
     this.plugin.settings.recentEmoji = arr;
-    void this.plugin.saveData(this.plugin.settings);
+    this.plugin.saveData(this.plugin.settings);
   }
 }
 
