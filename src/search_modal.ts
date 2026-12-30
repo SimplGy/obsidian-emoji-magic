@@ -20,24 +20,17 @@ import { Emoji, EmojiMagicPluginType } from './interfaces';
 import {CHROME_EXTENSION_URL, STATIC_WEB_APP_URL} from './cfg';
 
 // from Emoji Magic upstream
-// The upstream lib is plain, untyped JS, so we assert the shapes we consume here.
 import {
   // pre-bound 2nd order fn `searchOn(array)`. This is an expensive function and just naiively scans an array in O(n) time, but should only run on keypress
-  search as emojiSearchUntyped,
+  search as emojiSearch,
   // This generates HTML from an array of emoji objects, but does not do any kind of lookup or refer to the full dictionary
-  htmlForAllEmoji as htmlForTheseEmojiUntyped,
+  htmlForAllEmoji as htmlForTheseEmoji,
   // constants, as you'd expect
-  RECENT_SELECTION_LIMIT as RECENT_SELECTION_LIMIT_UNTYPED,
-  DEFAULT_RESULTS as DEFAULT_RESULTS_UNTYPED,
+  RECENT_SELECTION_LIMIT,
+  DEFAULT_RESULTS,
   // RISK: Does a `.find` O(n) lookup in emojilib_thesaurus.array
-  toObj as toEmojiObjUntyped
+  toObj as toEmojiObj
 } from '../lib/emoji-magic/src/app_data/emoji.js';
-
-const emojiSearch = emojiSearchUntyped as (query: string) => Emoji[];
-const htmlForTheseEmoji = htmlForTheseEmojiUntyped as (emoji: Emoji[]) => string;
-const RECENT_SELECTION_LIMIT = RECENT_SELECTION_LIMIT_UNTYPED as number;
-const DEFAULT_RESULTS = DEFAULT_RESULTS_UNTYPED as string[];
-const toEmojiObj = toEmojiObjUntyped as (char: string) => Emoji;
 
 
 

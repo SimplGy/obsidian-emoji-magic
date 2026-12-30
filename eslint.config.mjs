@@ -22,4 +22,17 @@ export default defineConfig([
       "@typescript-eslint/no-floating-promises": "off",
     },
   },
+  {
+    // src/search_modal.ts imports the vendored upstream emoji-magic lib, which
+    // is plain JS with no typings, so these type-aware rules cannot resolve it.
+    // The imports are left as they are rather than renamed or re-cast.
+    files: ["src/search_modal.ts"],
+    rules: {
+      "@typescript-eslint/no-unsafe-argument": "off",
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-return": "off",
+    },
+  },
 ]);
